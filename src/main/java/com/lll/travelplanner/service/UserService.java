@@ -11,4 +11,6 @@ public interface UserService {
     UserVo loginByPassword(LoginPasswordDto loginPasswordDto);
 
     UserVo loginBySmsCode(LoginSmsCodeDto loginSmsCodeDto);
+
+    void sendSmsCode(String phone);
 }

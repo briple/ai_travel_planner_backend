@@ -14,13 +14,10 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "user_id", unique = true, nullable = false)
-    private String userId;
-
     @Column(name = "username", unique = true, nullable = false, length = 50)
     private String username;
 
-    @Column(name = "phone", unique = true, length = 20)
+    @Column(name = "phone", unique = true, length = 100)
     private String phone;
 
     @Column(name="password")
@@ -37,10 +34,10 @@ public class User {
         this.createdAt = LocalDateTime.now();
     }
 
-    public User(String userId, String username, String phoneNumber) {
+    public User(String username, String phoneNumber, String password) {
         this();
-        this.userId = userId;
         this.username = username;
         this.phone = phoneNumber;
+        this.password = password;
     }
 }

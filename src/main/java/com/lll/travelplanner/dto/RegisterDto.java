@@ -4,7 +4,7 @@ import lombok.Data;
 
 @Data
 public class RegisterDto {
-    private String userName;
+    private String username;
     private String phone;
     private String password;
 }

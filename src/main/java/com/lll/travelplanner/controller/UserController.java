@@ -7,12 +7,10 @@ import com.lll.travelplanner.service.UserService;
 import com.lll.travelplanner.util.MyResponse;
 import com.lll.travelplanner.vo.UserVo;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
+@RequestMapping("/api/user")
 public class UserController {
 
     @Autowired
@@ -43,7 +41,11 @@ public class UserController {
 
 
 
-
+    @PostMapping("/send/sms-code")
+    public MyResponse sendSmsCode(@RequestParam String phone) {
+        userService.sendSmsCode(phone);
+        return MyResponse.success("验证码已发送", null);
+    }
 
 
 

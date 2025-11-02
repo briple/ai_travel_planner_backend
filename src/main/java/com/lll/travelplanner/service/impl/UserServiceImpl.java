@@ -6,7 +6,7 @@ import com.lll.travelplanner.dto.RegisterDto;
 import com.lll.travelplanner.entity.User;
 import com.lll.travelplanner.exception.UserException;
 import com.lll.travelplanner.repository.UserRepository;
-import com.lll.travelplanner.service.SmsService;
+import com.lll.travelplanner.service.AliService;
 import com.lll.travelplanner.service.UserService;
 import com.lll.travelplanner.util.PasswordEncoderUtil;
 import com.lll.travelplanner.vo.UserVo;
@@ -28,7 +28,7 @@ public class UserServiceImpl implements UserService {
     @Autowired
     private PasswordEncoderUtil passwordEncoder;
     @Autowired
-    private SmsService smsService;
+    private AliService aliService;
 
     // 手机号正则验证
     private static final Pattern PHONE_PATTERN = Pattern.compile("^1[3-9]\\d{9}$");
@@ -42,12 +42,12 @@ public class UserServiceImpl implements UserService {
         }
 
         // 验证用户名是否已存在
-        if (userRepository.existsByUsername(registerDto.getUserName())) {
-            throw UserException.usernameAlreadyExists(registerDto.getUserName());
+        if (userRepository.existsByUsername(registerDto.getUsername())) {
+            throw UserException.usernameAlreadyExists(registerDto.getUsername());
         }
 
         // 验证手机号是否已存在
-        if (userRepository.existsByPhoneNumber(registerDto.getPhone())) {
+        if (userRepository.existsByPhone(registerDto.getPhone())) {
             throw UserException.phoneAlreadyRegistered(registerDto.getPhone());
         }
 
@@ -58,8 +58,7 @@ public class UserServiceImpl implements UserService {
 
         // 加密密码并创建用户
         String encodedPassword = passwordEncoder.encode(registerDto.getPassword());
-        User user = new User(registerDto.getUserName(), registerDto.getPhone(), encodedPassword);
-
+        User user = new User(registerDto.getUsername(), registerDto.getPhone(), encodedPassword);
         User savedUser = userRepository.save(user);
         return convertToVo(savedUser);
     }
@@ -68,7 +67,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public UserVo loginByPassword(LoginPasswordDto loginPasswordDto) {
-        User user = userRepository.findByPhoneNumber(loginPasswordDto.getPhone())
+        User user = userRepository.findByPhone(loginPasswordDto.getPhone())
                 .orElseThrow(() -> UserException.userNotFound(loginPasswordDto.getPhone()));
 
         // 验证密码
@@ -86,16 +85,21 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public UserVo loginBySmsCode(LoginSmsCodeDto loginSmsCodeDto) {
         // 验证短信验证码
-        if (!smsService.verifySmsCode(loginSmsCodeDto.getPhone(), loginSmsCodeDto.getSmsCode())) {
+        if (!aliService.checkPhoneMessage(loginSmsCodeDto.getPhone(), loginSmsCodeDto.getSmsCode())) {
             throw UserException.invalidSmsCode("验证码错误或已过期");
         }
-        User user = userRepository.findByPhoneNumber(loginSmsCodeDto.getPhone())
+        User user = userRepository.findByPhone(loginSmsCodeDto.getPhone())
                 .orElseThrow(() -> UserException.userNotFound(loginSmsCodeDto.getPhone()));
 
         user.setLastLoginAt(LocalDateTime.now());
         userRepository.save(user);
 
         return convertToVo(user);
+    }
+
+    @Override
+    public void sendSmsCode(String phone) {
+        aliService.sendMessage(phone);
     }
 
     private UserVo convertToVo(User user) {
