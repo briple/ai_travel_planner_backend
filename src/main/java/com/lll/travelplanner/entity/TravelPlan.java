@@ -38,6 +38,9 @@ public class TravelPlan {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "is_saved", nullable = false)
+    private Boolean isSaved = false;
+
     // --- 生命周期回调 ---
     @PrePersist
     protected void onCreate() {

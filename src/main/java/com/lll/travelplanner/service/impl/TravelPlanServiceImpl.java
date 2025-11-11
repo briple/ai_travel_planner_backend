@@ -60,6 +60,22 @@ public class TravelPlanServiceImpl implements TravelPlanService {
     }
 
     @Override
+    public void saveById(Long id) {
+        TravelPlan travelPlan = travelPlanRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("TravelPlan not found with id: " + id));
+        travelPlan.setIsSaved(true);
+        travelPlanRepository.save(travelPlan);
+    }
+
+    @Override
+    public List<TravelPlanVo> getSavedByUserId(Long userId) {
+        return travelPlanRepository.findByUserIdAndIsSavedTrue(userId)
+                .stream()
+                .map(TravelPlan::getPlanContentAsVo)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     public boolean deleteById(Long id) {
         if (!travelPlanRepository.existsById(id)) {
             return false;

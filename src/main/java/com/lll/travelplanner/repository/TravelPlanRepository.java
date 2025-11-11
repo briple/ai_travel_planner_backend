@@ -7,9 +7,12 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 
 @Repository
 public interface TravelPlanRepository extends JpaRepository<TravelPlan, Long> {
     List<TravelPlan> findByUserId(Long userId);
+
+    Optional<TravelPlan> findByUserIdAndIsSavedTrue(Long userId);
 }

@@ -64,4 +64,17 @@ public class TravelPlanController {
         boolean deleted = travelPlanService.deleteById(id);
         return MyResponse.success("旅行计划删除成功", deleted);
     }
+
+    @PostMapping("/save") // 用 POST 避免 DELETE 被浏览器限制
+    public MyResponse saveTravelPlan(@RequestParam Long id) {
+        travelPlanService.saveById(id);
+        return MyResponse.success("旅行计划保存成功", null);
+    }
+
+
+    @GetMapping("/getSaved") // 用 POST 避免 DELETE 被浏览器限制
+    public MyResponse getSavedTravelPlan(@RequestParam Long userId) {
+        List<TravelPlanVo> list = travelPlanService.getSavedByUserId(userId);
+        return MyResponse.success("保存的计划获取成功", list);
+    }
 }

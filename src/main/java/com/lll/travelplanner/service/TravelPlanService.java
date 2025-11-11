@@ -18,4 +18,8 @@ public interface TravelPlanService {
     boolean deleteById(Long id);
 
     TravelPlanVo updatePlan(TravelPlanUpdateDto dto);
+
+    void saveById(Long id);
+
+    List<TravelPlanVo> getSavedByUserId(Long userId);
 }
