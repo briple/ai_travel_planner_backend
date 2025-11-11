@@ -11,7 +11,9 @@ import java.util.Date;
 
 
 @Entity
-@Table(name = "conversation")
+@Table(name = "conversation",indexes = {
+        @Index(name = "idx_conversation_user_id", columnList = "user_id")
+})
 @Data
 @NoArgsConstructor
 public class Conversation {

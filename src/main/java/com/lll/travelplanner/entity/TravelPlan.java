@@ -13,7 +13,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
-@Table(name = "travel_plan")
+@Table(name = "travel_plan", indexes = {
+        @Index(name = "idx_travel_plan_user_id", columnList = "user_id")
+})
 @Data
 @NoArgsConstructor
 public class TravelPlan {

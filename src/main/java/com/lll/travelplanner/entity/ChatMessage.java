@@ -8,7 +8,9 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "chat_message")
+@Table(name = "chat_message",indexes = {
+        @Index(name = "idx_chat_message_conversation_id", columnList = "conversation_id")
+})
 @Data
 @NoArgsConstructor
 public class ChatMessage {
