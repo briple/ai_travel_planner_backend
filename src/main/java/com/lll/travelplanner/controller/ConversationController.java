@@ -6,7 +6,6 @@ import com.lll.travelplanner.entity.Conversation;
 import com.lll.travelplanner.service.ConversationService;
 import com.lll.travelplanner.util.MyResponse;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.repository.query.Param;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;

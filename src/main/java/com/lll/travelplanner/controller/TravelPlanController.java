@@ -34,8 +34,8 @@ public class TravelPlanController {
      */
     @GetMapping("/get")
     public MyResponse getTravelPlanById(@RequestParam Long planId) {
-        TravelPlan plan = travelPlanService.findById(planId);
-        return MyResponse.success("查询成功", plan.getPlanContentAsVo());
+        TravelPlanVo plan = travelPlanService.findById(planId);
+        return MyResponse.success("查询成功", plan);
     }
 
     /**
@@ -52,8 +52,8 @@ public class TravelPlanController {
      */
     @PostMapping("/update")
     public MyResponse updateTravelPlan(@RequestBody TravelPlanUpdateDto dto) {
-        TravelPlan updated = travelPlanService.updatePlan(dto);
-        return MyResponse.success("旅行计划更新成功", updated.getPlanContentAsVo());
+        TravelPlanVo updated = travelPlanService.updatePlan(dto);
+        return MyResponse.success("旅行计划更新成功", updated);
     }
 
     /**

@@ -50,6 +50,7 @@ public class GeneratePlanServiceImpl implements GeneratePlanService {
             // 保存 AI 消息
             conversationService.saveMessage(conversationId, "assistant", response);
         }
+        conversationService.updateConversationTitle(conversationId, input);
         // === 5. 保存行程计划到 travel_plan 表（可选）===
         TravelPlan travelPlan = new TravelPlan();
         travelPlan.setPlanContent(response);

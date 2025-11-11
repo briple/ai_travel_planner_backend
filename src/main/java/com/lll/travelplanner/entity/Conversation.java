@@ -6,7 +6,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
-import java.util.Date;
 
 
 
@@ -29,6 +28,9 @@ public class Conversation {
     @Column(name = "timestamp", nullable = false)
     @Temporal(TemporalType.TIMESTAMP)
     private LocalDateTime timestamp;
+
+    @Column(name="title", length=255)
+    private String title;
 
     @PrePersist
     protected void onCreate() {

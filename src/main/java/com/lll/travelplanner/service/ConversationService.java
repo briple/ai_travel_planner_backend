@@ -13,4 +13,6 @@ public interface ConversationService {
     List<ChatMessage> getMessagesByConversationId(Long conversationId);
 
     ChatMessage saveMessage(Long conversationId, String role, String message);
+
+    void updateConversationTitle(Long conversationId, String title);
 }

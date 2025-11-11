@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class ConversationServiceImpl implements ConversationService {
@@ -19,6 +20,7 @@ public class ConversationServiceImpl implements ConversationService {
 
     @Autowired
     ChatMessageRepository chatMessageRepository;
+
 
 
 
@@ -57,6 +59,20 @@ public class ConversationServiceImpl implements ConversationService {
         chatMessage.setRole(role.trim());
         chatMessage.setMessage(message);
         return chatMessageRepository.save(chatMessage);
+    }
+
+    @Override
+    @Transactional
+    public void updateConversationTitle(Long conversationId, String title) {
+
+        Optional<Conversation> conversationOpt = conversationRepository.findById(conversationId);
+        if (conversationOpt.isPresent()) {
+            Conversation conversation = conversationOpt.get();
+            conversation.setTitle(title);
+            conversationRepository.save(conversation);
+        } else {
+            throw new IllegalArgumentException("对话不存在，conversationId: " + conversationId);
+        }
     }
 
 
