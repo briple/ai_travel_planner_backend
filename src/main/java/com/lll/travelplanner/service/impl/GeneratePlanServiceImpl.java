@@ -4,13 +4,13 @@ import com.lll.travelplanner.config.DoubaoConfig;
 import com.lll.travelplanner.dto.GeneratePlanParamDto;
 import com.lll.travelplanner.entity.TravelPlan;
 import com.lll.travelplanner.repository.TravelPlanRepository;
+import com.lll.travelplanner.service.ConversationService;
 import com.lll.travelplanner.service.GeneratePlanService;
 import com.lll.travelplanner.util.StringListConverter;
 import com.lll.travelplanner.vo.TravelPlanVo;
 import com.volcengine.ark.runtime.model.completion.chat.ChatCompletionRequest;
 import com.volcengine.ark.runtime.model.completion.chat.ChatMessage;
 import com.volcengine.ark.runtime.model.completion.chat.ChatMessageRole;
-import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -25,21 +25,23 @@ public class GeneratePlanServiceImpl implements GeneratePlanService {
     TravelPlanRepository travelPlanRepository;
 
 
+    @Autowired
+    ConversationService conversationService;
+
     @Override
-    public TravelPlanVo generatePlan(GeneratePlanParamDto generatePlanParamDto, String input) {
-        // 1. 构造 prompt，替换占位符
-        // 安全处理 input：若为 null 或空白，则设为空字符串
+    public TravelPlanVo generatePlan(GeneratePlanParamDto generatePlanParamDto, String input, Long conversationId, Long userId) {
+        // === 1. 参数处理 ===
         String userInput = (input == null || input.trim().isEmpty()) ? "" : input.trim();
-        // 构造参数占位符的默认/安全值
         String destination = generatePlanParamDto.getDestination() == null ? "未指定" : generatePlanParamDto.getDestination().trim();
         String duration = (generatePlanParamDto.getDuration() > 0) ? String.valueOf(generatePlanParamDto.getDuration()) : "未指定";
         String budget = (generatePlanParamDto.getBudget() > 0) ? String.valueOf(generatePlanParamDto.getBudget()) : "未指定";
         String people = (generatePlanParamDto.getPerson() > 0) ? String.valueOf(generatePlanParamDto.getPerson()) : "未指定";
-        String preferences = StringListConverter.listToString(generatePlanParamDto.getPreferences()); // 返回 JSON 数组字符串
+        String preferences = StringListConverter.listToString(generatePlanParamDto.getPreferences());
         String departureDate = generatePlanParamDto.getDepartureDate() != null
                 ? "\"" + generatePlanParamDto.getDepartureDate() + "\""
                 : "null";
-        // 填充 prompt
+
+        // === 2. 构造给大模型的 prompt ===
         String filledPrompt = prompt
                 .replace("{destination}", destination.isEmpty() ? "未指定" : destination)
                 .replace("{duration}", duration)
@@ -49,6 +51,7 @@ public class GeneratePlanServiceImpl implements GeneratePlanService {
                 .replace("{departure_date}", departureDate)
                 .replace("{input}", userInput.isEmpty() ? "无额外要求" : userInput);
 
+        // === 3. 调用大模型 ===
         ChatMessage chatMessage = ChatMessage.builder()
                 .role(ChatMessageRole.USER)
                 .content(filledPrompt)
@@ -58,16 +61,24 @@ public class GeneratePlanServiceImpl implements GeneratePlanService {
                 .model(doubaoConfig.getEndpointId())
                 .messages(java.util.List.of(chatMessage))
                 .build();
+
         String response = (String) doubaoConfig.arkService()
                 .createChatCompletion(chatCompletionRequest)
                 .getChoices().get(0).getMessage().getContent();
-        System.out.println(response);
+        System.out.println("AI Response: " + response);
+        if (conversationId != null) {
+            conversationService.saveMessage(conversationId, "user", userInput.isEmpty() ? "(用户未输入内容)" : userInput);
+            // 保存 AI 消息
+            conversationService.saveMessage(conversationId, "assistant", response);
+        }
+        // === 5. 保存行程计划到 travel_plan 表（可选）===
         TravelPlan travelPlan = new TravelPlan();
         travelPlan.setPlanContent(response);
-        TravelPlanVo planContentAsVo = travelPlan.getPlanContentAsVo();
-        BeanUtils.copyProperties(planContentAsVo, travelPlan);
+        travelPlan.setConversationId(conversationId);
+        travelPlan.setUserId(userId);
+        travelPlan.setPlanContent(response);
         travelPlanRepository.save(travelPlan);
-        return planContentAsVo;
+        return travelPlan.getPlanContentAsVo();
     }
 
 

@@ -1,0 +1,63 @@
+package com.lll.travelplanner.service.impl;
+
+import com.lll.travelplanner.entity.ChatMessage;
+import com.lll.travelplanner.entity.Conversation;
+import com.lll.travelplanner.repository.ChatMessageRepository;
+import com.lll.travelplanner.repository.ConversationRepository;
+import com.lll.travelplanner.service.ConversationService;
+import jakarta.transaction.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class ConversationServiceImpl implements ConversationService {
+
+    @Autowired
+    ConversationRepository conversationRepository;
+
+    @Autowired
+    ChatMessageRepository chatMessageRepository;
+
+
+
+    @Override
+    public Long createConversation(Long userId) {
+        Conversation conversation = new Conversation();
+        conversation.setUserId(userId);
+        return conversationRepository.save(conversation).getConversationId();
+    }
+
+    @Override
+    public List<Conversation> getConversationsByUserId(Long userId) {
+        if (userId == null) {
+            return List.of();
+        }
+        return conversationRepository.findByUserIdOrderByTimestampDesc(userId);
+    }
+
+    @Override
+    public List<ChatMessage> getMessagesByConversationId(Long conversationId) {
+        if (conversationId == null) {
+            return List.of();
+        }
+        return chatMessageRepository.findByConversationIdOrderByTimestampAsc(conversationId);
+    }
+
+    @Override
+    @Transactional
+    public ChatMessage saveMessage(Long conversationId, String role, String message) {
+        boolean exists = conversationRepository.existsById(conversationId);
+        if (!exists) {
+            throw new IllegalArgumentException("对话不存在，conversationId: " + conversationId);
+        }
+        ChatMessage chatMessage = new ChatMessage();
+        chatMessage.setConversationId(conversationId);
+        chatMessage.setRole(role.trim());
+        chatMessage.setMessage(message);
+        return chatMessageRepository.save(chatMessage);
+    }
+
+
+}

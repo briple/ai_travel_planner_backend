@@ -21,25 +21,13 @@ public class TravelPlan {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID) // 或 GenerationType.IDENTITY（若用 Long）
     @Column(name = "plan_id", updatable = false, nullable = false)
-    private String planId; // 使用 UUID 字符串作为主键
+    private Long planId;
 
-    @Column(name = "destination", nullable = false)
-    private String destination;
+    @Column(name="user_id", nullable = false)
+    private Long userId;
 
-    @Column(name = "duration")
-    private Integer duration;
-
-    @Column(name = "budget")
-    private Integer budget;
-
-    @Column(name = "person")
-    private Integer person;
-
-    @Column(name = "preferences")
-    private String preferences;
-
-    @Column(name = "departure_date")
-    private String departureDate;
+    @Column(name = "conversation_id", nullable = false)
+    private Long conversationId;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "plan_content", columnDefinition = "json", nullable = false)
