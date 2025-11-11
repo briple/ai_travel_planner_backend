@@ -45,19 +45,19 @@ public class GeneratePlanServiceImpl implements GeneratePlanService {
                 .createChatCompletion(chatCompletionRequest)
                 .getChoices().get(0).getMessage().getContent();
         System.out.println("AI Response: " + response);
-        if (conversationId != null) {
-            conversationService.saveMessage(conversationId, "user", input );
-            // 保存 AI 消息
-            conversationService.saveMessage(conversationId, "assistant", response);
-        }
-        conversationService.updateConversationTitle(conversationId, input);
         // === 5. 保存行程计划到 travel_plan 表（可选）===
         TravelPlan travelPlan = new TravelPlan();
         travelPlan.setPlanContent(response);
         travelPlan.setConversationId(conversationId);
         travelPlan.setUserId(userId);
         travelPlan.setPlanContent(response);
-        travelPlanRepository.save(travelPlan);
+        TravelPlan save = travelPlanRepository.save(travelPlan);
+        if (conversationId != null) {
+            conversationService.saveMessage(conversationId, "user", input , null);
+            // 保存 AI 消息
+            conversationService.saveMessage(conversationId, "assistant", null, save.getPlanId());
+        }
+        conversationService.updateConversationTitle(conversationId, input);
         return travelPlan.getPlanContentAsVo();
     }
 
@@ -102,15 +102,15 @@ public class GeneratePlanServiceImpl implements GeneratePlanService {
                 .getChoices().get(0).getMessage().getContent();
 
         System.out.println("AI Modified Response: " + response);
-        // 5. 保存新消息到对话
-        conversationService.saveMessage(conversationId, "user", input == null ? "" : input);
-        conversationService.saveMessage(conversationId, "assistant", response);
         // 6. 保存新的 TravelPlan（每次修改都新建一条记录，便于追溯）
         TravelPlan travelPlan = new TravelPlan();
         travelPlan.setPlanContent(response);
         travelPlan.setConversationId(conversationId);
         travelPlan.setUserId(userId);
         travelPlan = travelPlanRepository.save(travelPlan);
+        // 5. 保存新消息到对话
+        conversationService.saveMessage(conversationId, "user",  input, null);
+        conversationService.saveMessage(conversationId, "assistant", null, travelPlan.getPlanId());
         return travelPlan.getPlanContentAsVo();
     }
 

@@ -12,7 +12,7 @@ public interface ConversationService {
 
     List<ChatMessage> getMessagesByConversationId(Long conversationId);
 
-    ChatMessage saveMessage(Long conversationId, String role, String message);
+    ChatMessage saveMessage(Long conversationId, String role, String message, Long planId);
 
     void updateConversationTitle(Long conversationId, String title);
 }

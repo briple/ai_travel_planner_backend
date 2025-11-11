@@ -25,8 +25,11 @@ public class ChatMessage {
     @Column(name = "role", nullable = false, length = 20)
     private String role;
 
-    @Column(name = "message", columnDefinition = "TEXT", nullable = false)
+    @Column(name = "message", columnDefinition = "TEXT")
     private String message;
+
+    @Column(name = "plan_id")
+    private Long planId;
 
     @Column(name = "timestamp", nullable = false)
     @Temporal(TemporalType.TIMESTAMP)

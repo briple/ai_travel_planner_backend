@@ -49,7 +49,7 @@ public class ConversationServiceImpl implements ConversationService {
 
     @Override
     @Transactional
-    public ChatMessage saveMessage(Long conversationId, String role, String message) {
+    public ChatMessage saveMessage(Long conversationId, String role, String message,Long planId) {
         boolean exists = conversationRepository.existsById(conversationId);
         if (!exists) {
             throw new IllegalArgumentException("对话不存在，conversationId: " + conversationId);
@@ -57,7 +57,11 @@ public class ConversationServiceImpl implements ConversationService {
         ChatMessage chatMessage = new ChatMessage();
         chatMessage.setConversationId(conversationId);
         chatMessage.setRole(role.trim());
-        chatMessage.setMessage(message);
+        if(role.equals("assistant")){
+            chatMessage.setPlanId(planId);
+        } else{
+            chatMessage.setMessage(message);
+        }
         return chatMessageRepository.save(chatMessage);
     }
 
