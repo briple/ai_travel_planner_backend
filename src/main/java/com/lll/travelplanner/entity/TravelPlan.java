@@ -19,7 +19,7 @@ import java.util.List;
 public class TravelPlan {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID) // 或 GenerationType.IDENTITY（若用 Long）
+    @GeneratedValue(strategy = GenerationType.IDENTITY) // 或 GenerationType.IDENTITY（若用 Long）
     @Column(name = "plan_id", updatable = false, nullable = false)
     private Long planId;
 

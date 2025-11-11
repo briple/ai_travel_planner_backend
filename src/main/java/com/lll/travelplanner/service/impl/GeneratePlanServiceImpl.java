@@ -1,18 +1,19 @@
 package com.lll.travelplanner.service.impl;
 
 import com.lll.travelplanner.config.DoubaoConfig;
-import com.lll.travelplanner.dto.GeneratePlanParamDto;
 import com.lll.travelplanner.entity.TravelPlan;
 import com.lll.travelplanner.repository.TravelPlanRepository;
 import com.lll.travelplanner.service.ConversationService;
 import com.lll.travelplanner.service.GeneratePlanService;
-import com.lll.travelplanner.util.StringListConverter;
 import com.lll.travelplanner.vo.TravelPlanVo;
 import com.volcengine.ark.runtime.model.completion.chat.ChatCompletionRequest;
 import com.volcengine.ark.runtime.model.completion.chat.ChatMessage;
 import com.volcengine.ark.runtime.model.completion.chat.ChatMessageRole;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
 
 
 @Service
@@ -29,32 +30,10 @@ public class GeneratePlanServiceImpl implements GeneratePlanService {
     ConversationService conversationService;
 
     @Override
-    public TravelPlanVo generatePlan(GeneratePlanParamDto generatePlanParamDto, String input, Long conversationId, Long userId) {
-        // === 1. 参数处理 ===
-        String userInput = (input == null || input.trim().isEmpty()) ? "" : input.trim();
-        String destination = generatePlanParamDto.getDestination() == null ? "未指定" : generatePlanParamDto.getDestination().trim();
-        String duration = (generatePlanParamDto.getDuration() > 0) ? String.valueOf(generatePlanParamDto.getDuration()) : "未指定";
-        String budget = (generatePlanParamDto.getBudget() > 0) ? String.valueOf(generatePlanParamDto.getBudget()) : "未指定";
-        String people = (generatePlanParamDto.getPerson() > 0) ? String.valueOf(generatePlanParamDto.getPerson()) : "未指定";
-        String preferences = StringListConverter.listToString(generatePlanParamDto.getPreferences());
-        String departureDate = generatePlanParamDto.getDepartureDate() != null
-                ? "\"" + generatePlanParamDto.getDepartureDate() + "\""
-                : "null";
-
-        // === 2. 构造给大模型的 prompt ===
-        String filledPrompt = prompt
-                .replace("{destination}", destination.isEmpty() ? "未指定" : destination)
-                .replace("{duration}", duration)
-                .replace("{budget}", budget)
-                .replace("{people}", people)
-                .replace("{preferences}", preferences)
-                .replace("{departure_date}", departureDate)
-                .replace("{input}", userInput.isEmpty() ? "无额外要求" : userInput);
-
-        // === 3. 调用大模型 ===
+    public TravelPlanVo generatePlan(String input, Long conversationId, Long userId) {
         ChatMessage chatMessage = ChatMessage.builder()
                 .role(ChatMessageRole.USER)
-                .content(filledPrompt)
+                .content(prompt.replace("{input}", input))
                 .build();
 
         ChatCompletionRequest chatCompletionRequest = ChatCompletionRequest.builder()
@@ -67,7 +46,7 @@ public class GeneratePlanServiceImpl implements GeneratePlanService {
                 .getChoices().get(0).getMessage().getContent();
         System.out.println("AI Response: " + response);
         if (conversationId != null) {
-            conversationService.saveMessage(conversationId, "user", userInput.isEmpty() ? "(用户未输入内容)" : userInput);
+            conversationService.saveMessage(conversationId, "user", input );
             // 保存 AI 消息
             conversationService.saveMessage(conversationId, "assistant", response);
         }
@@ -81,9 +60,61 @@ public class GeneratePlanServiceImpl implements GeneratePlanService {
         return travelPlan.getPlanContentAsVo();
     }
 
+    @Override
+    public TravelPlanVo continueGeneratePlan(String input, Long conversationId, Long userId) {
+        List<com.lll.travelplanner.entity.ChatMessage> historyEntities = conversationService.getMessagesByConversationId(conversationId);
+        List<ChatMessage> messages = new ArrayList<>();
+        // 可选：添加系统提示，强化“修改计划”意图
+        messages.add(ChatMessage.builder()
+                .role(ChatMessageRole.SYSTEM)
+                .content("""
+                你是一位专业的AI旅行规划师。用户正在修改已有的旅行计划。
+                请根据完整的对话历史（包括之前生成的完整 JSON 计划），
+                理解上下文，并严格按照用户的新要求，重新输出一份完整的、结构化的旅行计划 JSON。
+                输出必须符合之前约定的格式，不要包含任何额外文本或解释。
+                """)
+                .build());
+        for (com.lll.travelplanner.entity.ChatMessage entity : historyEntities) {
+            ChatMessageRole role = "user".equals(entity.getRole()) ?
+                    ChatMessageRole.USER :
+                    ChatMessageRole.ASSISTANT;
+            messages.add(ChatMessage.builder()
+                    .role(role)
+                    .content(entity.getMessage())
+                    .build());
+        }
+
+        // 3. 添加用户最新输入
+        messages.add(ChatMessage.builder()
+                .role(ChatMessageRole.USER)
+                .content(input == null ? "" : input.trim())
+                .build());
+
+        // 4. 调用大模型
+        ChatCompletionRequest chatCompletionRequest = ChatCompletionRequest.builder()
+                .model(doubaoConfig.getEndpointId())
+                .messages(messages)
+                .build();
+
+        String response = (String) doubaoConfig.arkService()
+                .createChatCompletion(chatCompletionRequest)
+                .getChoices().get(0).getMessage().getContent();
+
+        System.out.println("AI Modified Response: " + response);
+        // 5. 保存新消息到对话
+        conversationService.saveMessage(conversationId, "user", input == null ? "" : input);
+        conversationService.saveMessage(conversationId, "assistant", response);
+        // 6. 保存新的 TravelPlan（每次修改都新建一条记录，便于追溯）
+        TravelPlan travelPlan = new TravelPlan();
+        travelPlan.setPlanContent(response);
+        travelPlan.setConversationId(conversationId);
+        travelPlan.setUserId(userId);
+        travelPlan = travelPlanRepository.save(travelPlan);
+        return travelPlan.getPlanContentAsVo();
+    }
 
 
-    private static final String prompt = "你是一位专业的AI旅行规划师。请根据用户提供的旅行参数，生成一份详细、可行、本地化且考虑实时天气因素的旅行计划。请优先考虑input中的要求\n" +
+    private static final String prompt = "你是一位专业的AI旅行规划师。请根据用户提供的旅行参数，生成一份详细、可行、本地化且考虑实时天气因素的旅行计划。请分析input中的内容，填充到对应的参数处，若没要求则自行规定\n" +
             "\n" +
             "【输入参数】\n" +
             "- 目的地：{destination}\n" +

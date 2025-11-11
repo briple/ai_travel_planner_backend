@@ -7,16 +7,22 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/generatePlan")
+@RequestMapping("/api/generate")
 public class GeneratePlanController {
 
     @Autowired
     GeneratePlanService generatePlanService;
 
-    @PostMapping("/start")
-    public MyResponse generatePlan(@RequestBody GeneratePlanParamDto generatePlanParamDto, @RequestParam String input, @RequestParam Long conversationId, Long userId) {
-        TravelPlanVo travelPlanVo = generatePlanService.generatePlan(generatePlanParamDto, input, conversationId, userId);
-        return MyResponse.success("旅行计划生成成果", travelPlanVo);
+    @GetMapping("/start")
+    public MyResponse generatePlan( @RequestParam String input, @RequestParam Long conversationId, @RequestParam Long userId) {
+        TravelPlanVo travelPlanVo = generatePlanService.generatePlan( input, conversationId, userId);
+        return MyResponse.success("旅行计划生成成功", travelPlanVo);
+    }
+
+    @GetMapping("/continue")
+    public MyResponse continueGeneratePlan( @RequestParam String input, @RequestParam Long conversationId, @RequestParam Long userId) {
+        TravelPlanVo travelPlanVo = generatePlanService.continueGeneratePlan( input, conversationId, userId);
+        return MyResponse.success("旅行计划生成成功", travelPlanVo);
     }
 
 
