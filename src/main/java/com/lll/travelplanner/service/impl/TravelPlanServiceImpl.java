@@ -92,7 +92,12 @@ public class TravelPlanServiceImpl implements TravelPlanService {
         if (!travelPlanRepository.existsById(id)) {
             return false;
         }
-        travelPlanRepository.deleteById(id);
+        Optional<TravelPlan> byId = travelPlanRepository.findById(id);
+        if(byId.isPresent()){
+            TravelPlan travelPlan = byId.get();
+            travelPlan.setIsSaved(false);
+            travelPlanRepository.save(travelPlan);
+        }
         return true;
     }
 }

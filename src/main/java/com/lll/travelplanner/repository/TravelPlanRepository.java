@@ -14,5 +14,5 @@ import java.util.Optional;
 public interface TravelPlanRepository extends JpaRepository<TravelPlan, Long> {
     List<TravelPlan> findByUserId(Long userId);
 
-    Optional<TravelPlan> findByUserIdAndIsSavedTrue(Long userId);
+    List<TravelPlan> findByUserIdAndIsSavedTrue(Long userId);
 }
