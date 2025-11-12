@@ -1,0 +1,45 @@
+
+spring:
+  application:
+    name: travelplanner
+
+  datasource:
+    url: jdbc:postgresql://host.docker.internal:54322/travel?ssl=false&useUnicode=true&characterEncoding=utf8&stringtype=unspecified
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update  # 开发环境使用 update，生产环境使用 validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        show_sql: true
+        format_sql: true
+        jdbc:
+          lob:
+            non_contextual_creation: true
+    generate-ddl: true
+    open-in-view: false
+
+# 可选：显示SQL日志
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+
+aliyun:
+  profile:
+    access-key-id: ${ALIYUN_ACCESS_KEY_ID}
+    access-key-secret: ${ALIYUN_ACCESS_KEY_SECRET}
+    region-id: ${ALIYUN_REGION_ID:cn-hangzhou}
+    sys-domain: ${ALIYUN_SMS_DOMAIN:dysmsapi.aliyuncs.com}
+    sys-version: ${ALIYUN_SMS_VERSION:2017-05-25}
+    sign-name: ${ALIYUN_SMS_SIGN_NAME}
+    template-code: ${ALIYUN_SMS_TEMPLATE_CODE}
+
+doubao:
+  ark:
+    api-key: ${DOUBAO_API_KEY}
+    endpoint-id: ${DOUBAO_ENDPOINT_ID}
