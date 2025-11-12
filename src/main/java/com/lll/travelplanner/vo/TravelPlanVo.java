@@ -1,14 +1,8 @@
 package com.lll.travelplanner.vo;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-
-import java.time.LocalDateTime;
-import java.util.List;
-
-import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
-import org.hibernate.query.sql.internal.ParameterRecognizerImpl;
-
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
@@ -47,6 +41,11 @@ public class TravelPlanVo {
         private String time;      // "HH:mm"
         private String title;
         private String location;
+
+        // 新增经纬度字段
+        private Double latitude;  // 纬度
+        private Double longitude; // 经度
+
         private String desc;
         private String type;      // "餐饮", "景点", etc.
 
