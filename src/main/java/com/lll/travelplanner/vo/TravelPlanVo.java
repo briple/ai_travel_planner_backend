@@ -5,11 +5,13 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
+import org.hibernate.query.sql.internal.ParameterRecognizerImpl;
 
 import java.util.List;
 
 @Data
 public class TravelPlanVo {
+    private Long planId;
     private String destination;
     private int duration;
     private int budget;

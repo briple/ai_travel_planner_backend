@@ -32,7 +32,9 @@ public class TravelPlanServiceImpl implements TravelPlanService {
         TravelPlan travelPlan = travelPlanRepository.findById(planId)
                 .orElse(null);
         if (travelPlan != null) {
-            return travelPlan.getPlanContentAsVo();
+            TravelPlanVo planContentAsVo = travelPlan.getPlanContentAsVo();
+            planContentAsVo.setPlanId(planId);
+            return planContentAsVo;
         }
         return null;
     }
@@ -41,7 +43,11 @@ public class TravelPlanServiceImpl implements TravelPlanService {
     public List<TravelPlanVo> findByUserId(Long userId) {
         return travelPlanRepository.findByUserId(userId)
                 .stream()
-                .map(TravelPlan::getPlanContentAsVo) // 假设该方法返回 TravelPlanVo
+                .map(travelPlan -> {
+                    TravelPlanVo vo = travelPlan.getPlanContentAsVo();
+                    vo.setPlanId(travelPlan.getPlanId());
+                    return vo;
+                }) // 假设该方法返回 TravelPlanVo
                 .collect(Collectors.toList());
     }
 
@@ -56,7 +62,9 @@ public class TravelPlanServiceImpl implements TravelPlanService {
             existing.setPlanContent(dto.getPlanContent());
         }
         TravelPlan save = travelPlanRepository.save(existing);
-        return save.getPlanContentAsVo();
+        TravelPlanVo planContentAsVo = save.getPlanContentAsVo();
+        planContentAsVo.setPlanId(save.getPlanId());
+        return planContentAsVo;
     }
 
     @Override
@@ -71,7 +79,11 @@ public class TravelPlanServiceImpl implements TravelPlanService {
     public List<TravelPlanVo> getSavedByUserId(Long userId) {
         return travelPlanRepository.findByUserIdAndIsSavedTrue(userId)
                 .stream()
-                .map(TravelPlan::getPlanContentAsVo)
+                .map(travelPlan -> {
+                    TravelPlanVo vo = travelPlan.getPlanContentAsVo();
+                    vo.setPlanId(travelPlan.getPlanId());
+                    return vo;
+                }) // 假设该方法返回 TravelPlanVo
                 .collect(Collectors.toList());
     }
 
