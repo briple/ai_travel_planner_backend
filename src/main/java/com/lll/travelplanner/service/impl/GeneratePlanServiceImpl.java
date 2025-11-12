@@ -9,6 +9,7 @@ import com.lll.travelplanner.vo.TravelPlanVo;
 import com.volcengine.ark.runtime.model.completion.chat.ChatCompletionRequest;
 import com.volcengine.ark.runtime.model.completion.chat.ChatMessage;
 import com.volcengine.ark.runtime.model.completion.chat.ChatMessageRole;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -29,16 +30,18 @@ public class GeneratePlanServiceImpl implements GeneratePlanService {
     @Autowired
     ConversationService conversationService;
 
+    @Transactional
     @Override
     public TravelPlanVo generatePlan(String input, Long conversationId, Long userId) {
+        System.out.println("开始生产对话");
         ChatMessage chatMessage = ChatMessage.builder()
                 .role(ChatMessageRole.USER)
                 .content(prompt.replace("{input}", input))
                 .build();
-
         ChatCompletionRequest chatCompletionRequest = ChatCompletionRequest.builder()
                 .model(doubaoConfig.getEndpointId())
                 .messages(java.util.List.of(chatMessage))
+                .maxTokens(16384)  // 增大到 tokens
                 .build();
 
         String response = (String) doubaoConfig.arkService()
@@ -55,26 +58,20 @@ public class GeneratePlanServiceImpl implements GeneratePlanService {
         TravelPlan save = travelPlanRepository.save(travelPlan);
         if (conversationId != null) {
             conversationService.saveMessage(conversationId, "user", input , null);
-            // 保存 AI 消息
-            conversationService.saveMessage(conversationId, "assistant", null, save.getPlanId());
+            conversationService.saveMessage(conversationId, "assistant", response, save.getPlanId());
         }
         conversationService.updateConversationTitle(conversationId, input);
         return travelPlan.getPlanContentAsVo();
     }
 
+    @Transactional
     @Override
     public TravelPlanVo continueGeneratePlan(String input, Long conversationId, Long userId) {
         List<com.lll.travelplanner.entity.ChatMessage> historyEntities = conversationService.getMessagesByConversationId(conversationId);
         List<ChatMessage> messages = new ArrayList<>();
-        // 可选：添加系统提示，强化“修改计划”意图
         messages.add(ChatMessage.builder()
                 .role(ChatMessageRole.SYSTEM)
-                .content("""
-                你是一位专业的AI旅行规划师。用户正在修改已有的旅行计划。
-                请根据完整的对话历史（包括之前生成的完整 JSON 计划），
-                理解上下文，并严格按照用户的新要求，重新输出一份完整的、结构化的旅行计划 JSON。
-                输出必须符合之前约定的格式，不要包含任何额外文本或解释。
-                """)
+                .content(prompt)
                 .build());
         for (com.lll.travelplanner.entity.ChatMessage entity : historyEntities) {
             ChatMessageRole role = "user".equals(entity.getRole()) ?
@@ -95,6 +92,7 @@ public class GeneratePlanServiceImpl implements GeneratePlanService {
         // 4. 调用大模型
         ChatCompletionRequest chatCompletionRequest = ChatCompletionRequest.builder()
                 .model(doubaoConfig.getEndpointId())
+                .maxTokens(16384)  // 增大到 tokens
                 .messages(messages)
                 .build();
 
@@ -112,20 +110,13 @@ public class GeneratePlanServiceImpl implements GeneratePlanService {
         travelPlan = travelPlanRepository.save(travelPlan);
         // 5. 保存新消息到对话
         conversationService.saveMessage(conversationId, "user",  input, null);
-        conversationService.saveMessage(conversationId, "assistant", null, travelPlan.getPlanId());
+        conversationService.saveMessage(conversationId, "assistant", response, travelPlan.getPlanId());
         return travelPlan.getPlanContentAsVo();
     }
 
 
-    private static final String prompt = "你是一位专业的AI旅行规划师。请根据用户提供的旅行参数，生成一份详细、可行、本地化且考虑实时天气因素的旅行计划。请分析input中的内容，填充到对应的参数处，若没要求则自行规定\n" +
+    private static final String prompt = "你是一位专业的AI旅行规划师。请根据用户提供的旅行参数，生成一份详细、可行、本地化且考虑实时天气因素的旅行计划。请分析input中的内容，若没要求则自行规定,保证回答完整且字数不要超过最大token\n" +
             "\n" +
-            "【输入参数】\n" +
-            "- 目的地：{destination}\n" +
-            "- 旅行天数：{duration} 天\n" +
-            "- 总预算：{budget} 元\n" +
-            "- 出行人数：{people} 人\n" +
-            "- 偏好标签：{preferences}\n" +
-            "- 出发日期（可选）：{departure_date}（若未提供，则假设为近期）\n" +
             "- 用户要求：{input}\n" +
             "\n" +
             "【任务要求】\n" +
@@ -152,7 +143,7 @@ public class GeneratePlanServiceImpl implements GeneratePlanService {
             "7. 最后附加一个“travel_tips”字段，包含5~8条实用建议，涵盖：穿衣指南、必备APP、支付方式、安全提示、语言帮助、网络、电源插座、紧急联系方式等。\n" +
             "\n" +
             "【输出格式】\n" +
-            "请严格以以下 JSON 格式返回，不要包含任何额外文本、解释或 Markdown：\n" +
+            "请严格以以下 JSON 格式返回，不要包含任何额外文本及字段、解释或 Markdown：\n" +
             "\n" +
             "{\n" +
             "  \"destination\": \"目的地名称\",\n" +
@@ -213,5 +204,5 @@ public class GeneratePlanServiceImpl implements GeneratePlanService {
             "- 优先推荐真实存在、游客常去、评价良好的地点。\n" +
             "- 若无法获取精确天气，默认使用该季节典型天气。\n" +
             "- 所有地点名称必须具体到可地图搜索的程度。\n" +
-            "- 确保 JSON 语法合法，可被 JavaScript 解析。";
+            "- 确保 JSON 语法合法，严格遵循格式要求，可被 JavaScript 解析。";
 }

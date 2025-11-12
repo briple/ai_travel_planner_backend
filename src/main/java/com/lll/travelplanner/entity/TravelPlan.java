@@ -41,7 +41,7 @@ public class TravelPlan {
     @Column(name = "is_saved", nullable = false)
     private Boolean isSaved = false;
 
-    @Column(name = "status")
+    @Column(name = "status", nullable = true)
     private String status; // planning / ongoing / completed / cancelled
 
     // --- 生命周期回调 ---

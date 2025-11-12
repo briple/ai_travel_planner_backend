@@ -59,9 +59,8 @@ public class ConversationServiceImpl implements ConversationService {
         chatMessage.setRole(role.trim());
         if(role.equals("assistant")){
             chatMessage.setPlanId(planId);
-        } else{
-            chatMessage.setMessage(message);
         }
+        chatMessage.setMessage(message);
         return chatMessageRepository.save(chatMessage);
     }
 
