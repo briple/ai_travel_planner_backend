@@ -1,6 +1,8 @@
 package com.lll.travelplanner.vo;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+
+import java.time.LocalDateTime;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -12,6 +14,8 @@ import java.util.List;
 @Data
 public class TravelPlanVo {
     private Long planId;
+    private LocalDateTime timestamp;
+    private String status;
     private String destination;
     private int duration;
     private int budget;

@@ -18,18 +18,6 @@ public class TravelPlanController {
     private TravelPlanService travelPlanService;
 
     /**
-     * 创建旅行计划
-     */
-    @PostMapping("/create")
-    public MyResponse createTravelPlan(
-            @RequestParam(required = false) Long userId,
-            @RequestParam(required = false) Long conversationId,
-            @RequestParam String planContent) {
-        TravelPlan saved = travelPlanService.createPlan(userId, conversationId, planContent);
-        return MyResponse.success("旅行计划创建成功", saved.getPlanContentAsVo());
-    }
-
-    /**
      * 根据 ID 获取旅行计划
      */
     @GetMapping("/get")
@@ -45,15 +33,6 @@ public class TravelPlanController {
     public MyResponse getPlansByUserId(@RequestParam Long userId) {
         List<TravelPlanVo> plans = travelPlanService.findByUserId(userId);
         return MyResponse.success("查询成功", plans);
-    }
-
-    /**
-     * 更新旅行计划（通过 ID + 新内容）
-     */
-    @PostMapping("/update")
-    public MyResponse updateTravelPlan(@RequestBody TravelPlanUpdateDto dto) {
-        TravelPlanVo updated = travelPlanService.updatePlan(dto);
-        return MyResponse.success("旅行计划更新成功", updated);
     }
 
     /**
@@ -76,5 +55,11 @@ public class TravelPlanController {
     public MyResponse getSavedTravelPlan(@RequestParam Long userId) {
         List<TravelPlanVo> list = travelPlanService.getSavedByUserId(userId);
         return MyResponse.success("保存的计划获取成功", list);
+    }
+
+    @PostMapping("/update/status")
+    public MyResponse updateTravelPlanStatus(@RequestParam Long planId, @RequestParam String status) {
+        travelPlanService.updateStatus(planId, status);
+        return MyResponse.success("旅行计划状态更新成功", null);
     }
 }

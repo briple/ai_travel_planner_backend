@@ -22,4 +22,6 @@ public interface TravelPlanService {
     void saveById(Long id);
 
     List<TravelPlanVo> getSavedByUserId(Long userId);
+
+    void updateStatus(Long planId, String status);
 }

@@ -50,6 +50,7 @@ public class GeneratePlanServiceImpl implements GeneratePlanService {
         travelPlan.setPlanContent(response);
         travelPlan.setConversationId(conversationId);
         travelPlan.setUserId(userId);
+        travelPlan.setStatus("planning");
         travelPlan.setPlanContent(response);
         TravelPlan save = travelPlanRepository.save(travelPlan);
         if (conversationId != null) {
@@ -107,6 +108,7 @@ public class GeneratePlanServiceImpl implements GeneratePlanService {
         travelPlan.setPlanContent(response);
         travelPlan.setConversationId(conversationId);
         travelPlan.setUserId(userId);
+        travelPlan.setStatus("planning");
         travelPlan = travelPlanRepository.save(travelPlan);
         // 5. 保存新消息到对话
         conversationService.saveMessage(conversationId, "user",  input, null);

@@ -33,7 +33,9 @@ public class TravelPlanServiceImpl implements TravelPlanService {
                 .orElse(null);
         if (travelPlan != null) {
             TravelPlanVo planContentAsVo = travelPlan.getPlanContentAsVo();
+            planContentAsVo.setTimestamp(travelPlan.getCreatedAt());
             planContentAsVo.setPlanId(planId);
+            planContentAsVo.setStatus(travelPlan.getStatus());
             return planContentAsVo;
         }
         return null;
@@ -46,6 +48,8 @@ public class TravelPlanServiceImpl implements TravelPlanService {
                 .map(travelPlan -> {
                     TravelPlanVo vo = travelPlan.getPlanContentAsVo();
                     vo.setPlanId(travelPlan.getPlanId());
+                    vo.setTimestamp(travelPlan.getCreatedAt());
+                    vo.setStatus(travelPlan.getStatus());
                     return vo;
                 }) // 假设该方法返回 TravelPlanVo
                 .collect(Collectors.toList());
@@ -64,6 +68,7 @@ public class TravelPlanServiceImpl implements TravelPlanService {
         TravelPlan save = travelPlanRepository.save(existing);
         TravelPlanVo planContentAsVo = save.getPlanContentAsVo();
         planContentAsVo.setPlanId(save.getPlanId());
+        planContentAsVo.setStatus(save.getStatus());
         return planContentAsVo;
     }
 
@@ -82,9 +87,19 @@ public class TravelPlanServiceImpl implements TravelPlanService {
                 .map(travelPlan -> {
                     TravelPlanVo vo = travelPlan.getPlanContentAsVo();
                     vo.setPlanId(travelPlan.getPlanId());
+                    vo.setTimestamp(travelPlan.getCreatedAt());
+                    vo.setStatus(travelPlan.getStatus());
                     return vo;
                 }) // 假设该方法返回 TravelPlanVo
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public void updateStatus(Long planId, String status) {
+        TravelPlan travelPlan = travelPlanRepository.findById(planId)
+                .orElseThrow(() -> new RuntimeException("TravelPlan not found with id: " + planId));
+        travelPlan.setStatus(status);
+        travelPlanRepository.save(travelPlan);
     }
 
     @Override
